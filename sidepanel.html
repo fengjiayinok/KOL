@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>CPTV 红人比价助手</title>
+<link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+<header class="hd">
+  <div class="hd-l">
+    <span class="logo">C</span>
+    <div>
+      <div class="t1">CPTV 比价助手</div>
+      <div class="t2" id="platformTag">未识别到平台</div>
+    </div>
+  </div>
+  <button class="icon-btn" id="btnSettings" title="设置">⚙</button>
+</header>
+
+<div class="settings" id="settingsBox" hidden>
+  <label>合格阈值 CPTV &lt; <input type="number" id="threshold" step="0.01" min="0" /></label>
+  <div class="hint">同一个设置，结果区下方也能改；改了之后已存记录会按新线重新判定</div>
+  <label class="chk"><input type="checkbox" id="autoScrape" /> 打开博主页自动抓取</label>
+  <label class="chk"><input type="checkbox" id="autoMedian" /> 抓取后自动算有效曝光</label>
+  <div class="hint">抖音播放量默认按 ×0.1 折算，小红书按 ×0.6，可在下方权重里改</div>
+  <label class="chk"><input type="checkbox" id="showBubbleAll" /> 在所有网页都显示悬浮球（默认只在星图/蒲公英显示）</label>
+  <div class="row-actions" style="margin-top:2px">
+    <button class="btn small" id="btnBackup">导出备份</button>
+    <button class="btn small" id="btnImport">导入备份</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden />
+    <button class="btn small" id="btnFindBubble">找回悬浮球</button>
+  </div>
+  <div class="hint">换电脑：导出备份 → 新电脑装好插件 → 导入备份，记录和设置原样恢复</div>
+</div>
+
+<section class="card">
+  <div class="row-actions">
+    <button class="btn primary" id="btnScrape">抓取本页</button>
+    <button class="btn" id="btnPick">点选元素</button>
+    <button class="btn ghost" id="btnPastePane">粘贴解析</button>
+  </div>
+
+  <div class="paste-pane" id="pastePane" hidden>
+    <textarea id="pasteText" placeholder="把页面上的播放量文本复制进来（可以是一整段），点“解析数字”自动抽取"></textarea>
+    <div class="row-actions" style="margin-top:6px">
+      <button class="btn small" id="btnParse">解析数字</button>
+      <button class="btn small ghost" id="btnParseClear">清空</button>
+    </div>
+    <div class="hint">支持 1.2万 / 12.5w / 3,456 / 5.6k / 1000+ 等写法</div>
+  </div>
+
+  <label class="fld">
+    <span>链接</span>
+    <input type="text" id="fUrl" placeholder="自动带出当前页链接" />
+  </label>
+  <label class="fld">
+    <span>博主名称</span>
+    <input type="text" id="fName" placeholder="自动识别 / 手动填" />
+  </label>
+
+  <div class="cand-box" id="candBox" hidden>
+    <div class="cand-hd">
+      <span>播放量候选</span>
+      <span class="seg" id="candMode">
+        <button class="seg-b on" data-m="fill">点→填曝光</button>
+        <button class="seg-b" data-m="drop">点→剔除</button>
+      </span>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="cand-sum" style="display:flex;align-items:center;gap:6px;margin-bottom:5px">
+      <span>曝光基数</span>
+      <select id="fBaseMode" class="mini-sel" style="width:auto;padding:3px 24px 3px 8px;font-size:11px;background-position:calc(100% - 12px) 11px,calc(100% - 7px) 11px">
+        <option value="median">中位数</option>
+        <option value="sum">曝光总量（合计）</option>
+        <option value="avg">平均播放</option>
+      </select>
+      <button class="link-btn" id="btnCandReset" style="margin-left:auto">重置</button>
+    </div>
+    <div class="cand-sum" style="display:flex;align-items:center">
+      中位数 <b id="medianTxt">0</b> · 合计 <b id="sumTxt">0</b> · 均值 <span id="avgTxt">0</span> · 样本 <span id="cntTxt">0</span>
+      <button class="link-btn" id="btnUseMedian" style="margin-left:auto">算有效曝光</button>
+    </div>
+  </div>
+
+  <div class="fld-2">
+    <label class="fld">
+      <span>粉丝量</span>
+      <input type="text" id="fFans" placeholder="自动识别 / 手填" />
+      <div class="hint" id="fansHint"></div>
+    </label>
+    <label class="fld">
+      <span>平台权重</span>
+      <select id="fWeight">
+        <option value="0.1">抖音 ×0.1</option>
+        <option value="0.6">小红书 ×0.6</option>
+        <option value="1">不打折 ×1</option>
+        <option value="custom">自定义…</option>
+      </select>
+      <input type="number" id="fWeightCustom" step="0.05" min="0" placeholder="自定义系数" hidden style="margin-top:6px" />
+    </label>
+  </div>
+
+  <div class="fld-2">
+    <label class="fld">
+      <span>有效曝光量（可手填）</span>
+      <input type="text" id="fExposure" placeholder="手填或自动" />
+      <div class="hint">
+        <span id="expHint">= 曝光基数 × 权重</span>
+        <button class="link-btn" id="btnUseAuto" hidden>用自动值</button>
+      </div>
+    </label>
+    <label class="fld">
+      <span>水下价格 ¥</span>
+      <input type="text" id="fPrice" placeholder="0" />
+    </label>
+  </div>
+
+
+  <div class="price-bar">
+    <div class="price-bar-hd">
+      <span>常用水下价（点一下即填入）</span>
+      <span style="display:flex;gap:12px">
+        <button class="link-btn" id="btnLockPrice">锁定此价</button>
+        <button class="link-btn" id="btnEditPresets">编辑价位</button>
+      </span>
+    </div>
+    <div class="presets" id="pricePresets"></div>
+  </div>
+
+  <label class="fld">
+    <span>内容风格</span>
+    <input type="text" id="fStyle" list="styleList" placeholder="如：种草测评 / 剧情 / 母婴" />
+    <datalist id="styleList">
+      <option value="种草测评"></option>
+      <option value="剧情段子"></option>
+      <option value="知识科普"></option>
+      <option value="Vlog日常"></option>
+      <option value="颜值穿搭"></option>
+      <option value="美食"></option>
+      <option value="母婴亲子"></option>
+      <option value="家居好物"></option>
+      <option value="搞笑"></option>
+      <option value="旅行"></option>
+    </datalist>
+  </label>
+  <label class="fld">
+    <span>备注</span>
+    <input type="text" id="fNote" placeholder="刊例价 / 合作方式 / 坑位等" />
+  </label>
+
+  <div class="result" id="resultBox">
+    <div class="r-left">
+      <div class="r-label">CPTV</div>
+      <div class="r-val" id="cptvVal">—</div>
+    </div>
+    <div class="r-right">
+      <div class="badge" id="passBadge">待计算</div>
+      <div class="r-sub" id="calcExp">水下价 ÷ 有效曝光</div>
+    </div>
+  </div>
+
+  <div class="thr-bar">
+    <span class="thr-lb">合格线 CPTV &lt;</span>
+    <input type="number" id="thresholdQuick" step="0.01" min="0" />
+    <div class="presets thr-presets" id="thrPresets"></div>
+  </div>
+
+  <button class="btn primary block" id="btnSave">临时存储这条</button>
+</section>
+
+<section class="card">
+  <div class="list-hd">
+    <div>已存 <b id="recCount">0</b> 条 · 合格 <b class="ok" id="passCount">0</b> · 均 CPTV <b id="avgCptv">—</b></div>
+    <div class="row-actions">
+      <button class="btn small" id="btnCopy">一键复制</button>
+      <button class="btn small" id="btnCsv">下载CSV</button>
+      <button class="btn small danger" id="btnClear">清空</button>
+    </div>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="empty" id="emptyTip">还没有记录。先看博主、存几条，再一键复制进表格。</div>
+</section>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="sidepanel.js"></script>
+</body>
+</html>
