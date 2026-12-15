@@ -4,7 +4,7 @@
 >
 > 给需要每天批量看博主、算 CPTV、横向比价的红人营销同学用。纯本地运行，无网络请求，不上传任何数据。
 
-![CPTV 助手面板](docs/screenshot.png)
+![CPTV 助手面板](screenshot.png)
 
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chrome.google.com/webstore)
 [![Platform](https://img.shields.io/badge/平台-星图%20%2F%20蒲公英-ff2c55?style=flat-square)](https://pgy.xiaohongshu.com)
